@@ -20,6 +20,8 @@ class Updater {
 
 	const METADATA_URL = 'https://updates.bemistech.com/sponsor-manager.json';
 
+	const BETA_METADATA_URL = 'https://updates.bemistech.com/sponsor-manager-beta.json';
+
 	const PACKAGE_PREFIX = 'https://updates.bemistech.com/sponsor-manager/';
 
 	/**
@@ -47,6 +49,44 @@ class Updater {
 		add_filter( 'update_plugins_updates.bemistech.com', array( __CLASS__, 'from_hostname' ), 10, 4 );
 		add_filter( 'pre_set_site_transient_update_plugins', array( __CLASS__, 'offer' ) );
 		add_filter( 'http_request_args', array( __CLASS__, 'authorize' ), 10, 2 );
+		add_action( 'core_upgrade_preamble', array( __CLASS__, 'channel_notice' ) );
+	}
+
+	/**
+	 * Which releases this site takes: "beta" or "stable".
+	 *
+	 * Set BEMISTECH_UPDATE_CHANNEL in wp-config.php to choose; nothing can override it. Without it, a site whose
+	 * WP_ENVIRONMENT_TYPE is "staging" takes betas and every other site takes stable releases.
+	 * The setting lives in wp-config.php, not the database, so copying the live database
+	 * to staging cannot switch staging back to stable.
+	 *
+	 * @return string
+	 */
+	public static function channel() {
+		if ( defined( 'BEMISTECH_UPDATE_CHANNEL' ) ) {
+			return 'beta' === strtolower( (string) BEMISTECH_UPDATE_CHANNEL ) ? 'beta' : 'stable';
+		}
+		$channel = 'staging' === wp_get_environment_type() ? 'beta' : 'stable';
+		$channel = apply_filters( 'bemistech_update_channel', $channel, 'sponsor-manager' );
+		return 'beta' === $channel ? 'beta' : 'stable';
+	}
+
+	/**
+	 * Say on Dashboard > Updates which channel this site follows. Shown once for all packages.
+	 */
+	public static function channel_notice() {
+		if ( defined( 'BEMISTECH_CHANNEL_NOTICE_SHOWN' ) ) {
+			return;
+		}
+		define( 'BEMISTECH_CHANNEL_NOTICE_SHOWN', true );
+		$beta = 'beta' === self::channel();
+		printf(
+			'<div class="notice notice-%1$s inline"><p>%2$s</p></div>',
+			$beta ? 'warning' : 'info',
+			$beta
+				? esc_html__( 'Bemis Tech packages on this site follow the Beta update channel: pre-releases are offered as well as stable releases.', 'sponsor-manager' )
+				: esc_html__( 'Bemis Tech packages on this site follow the Stable update channel.', 'sponsor-manager' )
+		);
 	}
 
 	/**
@@ -129,6 +169,8 @@ class Updater {
 			$args['headers'] = array();
 		}
 		$args['headers']['Authorization'] = 'Bearer ' . $key;
+		// Do not follow redirects, so the key can only ever reach this host.
+		$args['redirection'] = 0;
 		return $args;
 	}
 
@@ -139,19 +181,44 @@ class Updater {
 	 * @return bool
 	 */
 	private static function is_update_url( $url ) {
-		if ( self::METADATA_URL === $url || 0 === strpos( $url, self::METADATA_URL . '?' ) ) {
-			return true;
+		foreach ( array( self::METADATA_URL, self::BETA_METADATA_URL ) as $metadata ) {
+			if ( $metadata === $url || 0 === strpos( $url, $metadata . '?' ) ) {
+				return true;
+			}
 		}
 		return 0 === strpos( $url, self::PACKAGE_PREFIX );
 	}
 
 	/**
-	 * Read and validate the published metadata.
+	 * The newest release this site's channel offers. Beta sites take the beta build only
+	 * while it is newer than the stable one, so a stable release always moves them on.
 	 *
 	 * @return array
 	 */
 	private static function metadata() {
-		$response = wp_remote_get( self::METADATA_URL, array( 'timeout' => 8 ) );
+		$stable = self::fetch( self::METADATA_URL );
+		// A pre-release in the stable file is a publishing mistake; never offer it.
+		if ( isset( $stable['version'] ) && false !== strpos( $stable['version'], '-' ) ) {
+			$stable = array();
+		}
+		if ( 'beta' !== self::channel() ) {
+			return $stable;
+		}
+		$beta = self::fetch( self::BETA_METADATA_URL );
+		if ( isset( $beta['version'] ) && ( ! isset( $stable['version'] ) || version_compare( $beta['version'], $stable['version'], '>' ) ) ) {
+			return $beta;
+		}
+		return $stable;
+	}
+
+	/**
+	 * Read and validate one published metadata file.
+	 *
+	 * @param string $url Metadata URL.
+	 * @return array
+	 */
+	private static function fetch( $url ) {
+		$response = wp_remote_get( $url, array( 'timeout' => 8 ) );
 		if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
 			return array();
 		}
@@ -162,7 +229,7 @@ class Updater {
 		$version  = isset( $data['version'] ) ? (string) $data['version'] : '';
 		$download = isset( $data['download_url'] ) ? (string) $data['download_url'] : '';
 		$details  = isset( $data['details_url'] ) ? (string) $data['details_url'] : '';
-		if ( ! preg_match( '/^\d+\.\d+\.\d+(?:\.\d+)?(?:[-+][A-Za-z0-9.]+)?$/', $version ) || 0 !== strpos( $download, self::PACKAGE_PREFIX ) || ! wp_http_validate_url( $download ) ) {
+		if ( ! preg_match( '/^\d+\.\d+\.\d+(?:\.\d+)?(?:-(?:alpha|beta|rc)\.\d+)?$/', $version ) || self::PACKAGE_PREFIX . 'sponsor-manager-' . $version . '.zip' !== $download || ! wp_http_validate_url( $download ) ) {
 			return array();
 		}
 		if ( '' !== $details && ! wp_http_validate_url( $details ) ) {
