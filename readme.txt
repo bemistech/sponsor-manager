@@ -3,7 +3,7 @@ Contributors: bemistech
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.5.6
+Stable tag: 1.6.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,6 +16,10 @@ Sponsor Manager stores sponsor ads as a custom post type, assigns them to placem
 Updates are delivered from updates.bemistech.com.
 
 == Changelog ==
+
+= 1.6.0 =
+* Beta update channel: Dashboard → Updates can switch a site between Stable and Beta. Beta sites are also offered pre-releases (-alpha, -beta, -rc), which never reach Stable sites. `BEMISTECH_UPDATE_CHANNEL` in wp-config.php overrides the choice, and a database copied to another site does not carry it over.
+* Update hardening: the download must be this package's exact versioned zip, and requests carrying the update key no longer follow redirects.
 
 = 1.5.6 =
 * Plugin Check fixes: the license key and request URI are sanitized.
