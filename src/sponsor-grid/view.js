@@ -37,11 +37,14 @@
 			.replace( /'/g, '&#39;' );
 	}
 
-	function renderAdMarkup( ad, newTabLabel ) {
+	function renderAdMarkup( ad, newTabLabel, sizes ) {
 		const title = escapeHtml( ad.title || '' );
 		const link = escapeHtml( ad.link );
+		const responsive = ad.srcset
+			? ` srcset="${ escapeHtml( ad.srcset ) }" sizes="${ escapeHtml( sizes || 'auto, 100vw' ) }"`
+			: '';
 		const image = ad.image
-			? `<img class="sponsor-manager-grid__item-image" src="${ escapeHtml( ad.image ) }" alt="${ title }" width="16" height="9" loading="lazy" decoding="async" />`
+			? `<img class="sponsor-manager-grid__item-image" src="${ escapeHtml( ad.image ) }"${ responsive } alt="${ title }" width="${ parseInt( ad.width, 10 ) || 16 }" height="${ parseInt( ad.height, 10 ) || 9 }" loading="lazy" decoding="async" />`
 			: `<span class="sponsor-manager-grid__item-fallback">${ title }</span>`;
 
 		return `<a class="sponsor-manager-grid__item" href="${ link }" target="_blank" rel="noopener noreferrer sponsored">${ image }<span class="screen-reader-text">${ escapeHtml( newTabLabel ) }</span></a>`;
@@ -157,7 +160,8 @@
 					slot.dataset.shownAt = String( now );
 					slot.innerHTML = renderAdMarkup(
 						{ ...replacement, title },
-						newTabLabel
+						newTabLabel,
+						container.dataset.sponsorSizes
 					);
 					slot.classList.remove( 'is-swapping' );
 				} );

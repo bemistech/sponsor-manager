@@ -3,7 +3,7 @@ Contributors: bemistech
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.6.0
+Stable tag: 1.6.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,6 +16,9 @@ Sponsor Manager stores sponsor ads as a custom post type, assigns them to placem
 Updates are delivered from updates.bemistech.com.
 
 == Changelog ==
+
+= 1.6.1 =
+* Responsive sponsor ads: ads offer 640, 960 and 1280px versions with sizes matched to the grid's columns, plus the image's real width and height, so phones download a fraction of the full image. New crops are made on upload; regenerate existing ad images to add them.
 
 = 1.6.0 =
 * Beta update channel: Dashboard → Updates can switch a site between Stable and Beta. Beta sites are also offered pre-releases (-alpha, -beta, -rc), which never reach Stable sites. `BEMISTECH_UPDATE_CHANNEL` in wp-config.php overrides the choice, and a database copied to another site does not carry it over.

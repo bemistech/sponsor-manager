@@ -19,10 +19,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Assets {
 
 	/**
-	 * 16:9 crop for source ads that are 3840×2160.
+	 * 16:9 crops for source ads that are 3840×2160. The smaller two feed srcset, so phones
+	 * and four-across grids load a file near the size they show.
 	 */
 	public static function register_image_sizes() {
 		add_image_size( 'sponsor-ad', 1280, 720, true );
+		add_image_size( 'sponsor-ad-md', 960, 540, true );
+		add_image_size( 'sponsor-ad-sm', 640, 360, true );
 	}
 
 	/**
