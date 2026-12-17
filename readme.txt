@@ -3,7 +3,7 @@ Contributors: bemistech
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.6.1
+Stable tag: 1.6.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,6 +16,9 @@ Sponsor Manager stores sponsor ads as a custom post type, assigns them to placem
 Updates are delivered from updates.bemistech.com.
 
 == Changelog ==
+
+= 1.6.2 =
+* New "Regenerate images" bulk action on the Sponsor Ads list rebuilds the selected ads' image sizes (including WebP copies where the site makes them) without WP-CLI. Existing files are kept.
 
 = 1.6.1 =
 * Responsive sponsor ads: ads offer 640, 960 and 1280px versions with sizes matched to the grid's columns, plus the image's real width and height, so phones download a fraction of the full image. New crops are made on upload; regenerate existing ad images to add them.
