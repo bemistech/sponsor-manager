@@ -88,11 +88,15 @@ class Query {
 			$priority = (int) get_post_meta( $post->ID, 'sponsor_priority', true );
 			$priority = $priority > 0 ? $priority : 10;
 
-			$link    = self::get_ad_url( $post->ID );
-			$img_url = get_the_post_thumbnail_url( $post->ID, 'sponsor-ad' );
+			$link     = self::get_ad_url( $post->ID );
+			$thumb_id = (int) get_post_thumbnail_id( $post->ID );
+			$size     = 'sponsor-ad';
+			$img_url  = get_the_post_thumbnail_url( $post->ID, $size );
 			if ( empty( $img_url ) ) {
-				$img_url = get_the_post_thumbnail_url( $post->ID, 'large' );
+				$size    = 'large';
+				$img_url = get_the_post_thumbnail_url( $post->ID, $size );
 			}
+			$stock_url = $img_url;
 
 			/**
 			 * Filter the image URL for an eligible ad.
@@ -102,10 +106,27 @@ class Query {
 			 */
 			$img_url = apply_filters( 'sponsor_manager_ad_image_url', $img_url, $post->ID );
 
+			// Smaller 16:9 crops let phones and narrow columns skip the 1280px file. A filtered URL
+			// points somewhere else, so it gets no srcset.
+			$srcset = '';
+			$width  = 16;
+			$height = 9;
+			if ( $thumb_id && $img_url && $img_url === $stock_url ) {
+				$srcset = (string) wp_get_attachment_image_srcset( $thumb_id, $size );
+				$src    = wp_get_attachment_image_src( $thumb_id, $size );
+				if ( $src && $src[1] && $src[2] ) {
+					$width  = (int) $src[1];
+					$height = (int) $src[2];
+				}
+			}
+
 			$eligible[] = array(
 				'id'       => $post->ID,
 				'title'    => get_the_title( $post->ID ),
 				'image'    => $img_url,
+				'srcset'   => $srcset,
+				'width'    => $width,
+				'height'   => $height,
 				'link'     => $link ? $link : '#',
 				'priority' => $priority,
 			);

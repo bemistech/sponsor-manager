@@ -141,6 +141,11 @@ class Renderer {
 		$visual_cols = 'vertical' === $layout ? 1 : max( 1, min( 6, $slot_count ) );
 		$mobile_cols = ( 'vertical' === $layout || $visual_cols < 2 ) ? 1 : min( 2, $visual_cols );
 
+		$sizes = self::image_sizes( $layout, $visual_cols, $mobile_cols );
+		foreach ( $visible as $i => $ad ) {
+			$visible[ $i ]['sizes'] = $sizes;
+		}
+
 		$style = self::style_attribute( $attributes );
 		$style = trim(
 			$style . ';--sponsor-grid-columns:' . $visual_cols . ';--sponsor-grid-mobile-columns:' . $mobile_cols,
@@ -165,6 +170,7 @@ class Renderer {
 			)
 		);
 
+		$wrapper_attrs .= ' data-sponsor-sizes="' . esc_attr( $sizes ) . '"';
 		if ( $can_rotate ) {
 			$wrapper_attrs .= ' data-sponsor-pool="' . esc_attr( wp_json_encode( self::ads_for_client( $all_ads ) ) ) . '"';
 		}
@@ -182,6 +188,27 @@ class Renderer {
 		</div>
 		<?php
 		return ob_get_clean();
+	}
+
+	/**
+	 * The sizes attribute for a grid's images.
+	 *
+	 * Lazy images take their real slot width from `auto`; the rest is the fallback for
+	 * browsers without it: the grid's columns across a page that tops out near 1460px.
+	 *
+	 * @param string $layout      horizontal or vertical.
+	 * @param int    $columns     Desktop columns.
+	 * @param int    $mobile_cols Phone columns.
+	 * @return string
+	 */
+	public static function image_sizes( $layout, $columns, $mobile_cols ) {
+		if ( 'vertical' === $layout ) {
+			return 'auto, (min-width: 782px) 400px, 100vw';
+		}
+		$columns     = max( 1, (int) $columns );
+		$mobile_cols = max( 1, (int) $mobile_cols );
+		$desktop     = 1 === $columns ? 'min(100vw, 1460px)' : sprintf( 'min(%1$dvw, %2$dpx)', (int) ceil( 100 / $columns ), (int) ceil( 1460 / $columns ) );
+		return sprintf( 'auto, (min-width: 782px) %1$s, %2$dvw', $desktop, (int) ceil( 100 / $mobile_cols ) );
 	}
 
 	/**
@@ -211,9 +238,13 @@ class Renderer {
 				<img
 					class="sponsor-manager-grid__item-image"
 					src="<?php echo esc_url( $ad['image'] ); ?>"
+					<?php if ( ! empty( $ad['srcset'] ) ) : ?>
+					srcset="<?php echo esc_attr( $ad['srcset'] ); ?>"
+					sizes="<?php echo esc_attr( $ad['sizes'] ?? 'auto, 100vw' ); ?>"
+					<?php endif; ?>
 					alt="<?php echo esc_attr( $title ); ?>"
-					width="16"
-					height="9"
+					width="<?php echo esc_attr( (string) ( $ad['width'] ?? 16 ) ); ?>"
+					height="<?php echo esc_attr( (string) ( $ad['height'] ?? 9 ) ); ?>"
 					loading="lazy"
 					decoding="async"
 				/>
@@ -269,6 +300,9 @@ class Renderer {
 					'id'       => (int) $ad['id'],
 					'title'    => $title,
 					'image'    => $ad['image'],
+					'srcset'   => $ad['srcset'] ?? '',
+					'width'    => (int) ( $ad['width'] ?? 16 ),
+					'height'   => (int) ( $ad['height'] ?? 9 ),
 					'link'     => $ad['link'],
 					'priority' => (int) $ad['priority'],
 				);
