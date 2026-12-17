@@ -16,6 +16,7 @@ use SponsorManager\Admin\BookingMetaBox;
 use SponsorManager\Admin\Dashboard;
 use SponsorManager\Admin\LicensePage;
 use SponsorManager\Admin\ListTable;
+use SponsorManager\Admin\RegenerateImages;
 use SponsorManager\Admin\Menu;
 use SponsorManager\Admin\StylesPage;
 use SponsorManager\Ads\Placements;
@@ -64,6 +65,7 @@ class Plugin {
 
 		Menu::register();
 		ListTable::register();
+		RegenerateImages::register();
 		Dashboard::register();
 		StylesPage::register();
 		LicensePage::register();
