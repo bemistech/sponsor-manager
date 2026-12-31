@@ -29,10 +29,12 @@ class Assets {
 	}
 
 	/**
-	 * Print global ad CSS variables on the front end.
+	 * Attach global ad CSS variables to the block stylesheets, so they print only with a block.
 	 */
 	public static function enqueue_front() {
-		self::enqueue_global_styles();
+		$css = self::global_css();
+		wp_add_inline_style( 'sponsor-manager-grid-style', $css );
+		wp_add_inline_style( 'sponsor-manager-sidebar-style', $css );
 	}
 
 	/**
@@ -80,13 +82,20 @@ class Assets {
 	}
 
 	/**
-	 * Register an empty handle and attach :root custom properties.
+	 * Global ad CSS variables.
+	 *
+	 * @return string
+	 */
+	private static function global_css() {
+		return ':where(.wp-site-blocks,.editor-styles-wrapper){' . Repository::to_css( Repository::get() ) . ';}';
+	}
+
+	/**
+	 * Register an empty handle and attach the global CSS variables.
 	 */
 	public static function enqueue_global_styles() {
-		$css = ':where(.wp-site-blocks,.editor-styles-wrapper){' . Repository::to_css( Repository::get() ) . ';}';
-
 		wp_register_style( 'sponsor-manager-global', false, array(), Constants::VERSION );
 		wp_enqueue_style( 'sponsor-manager-global' );
-		wp_add_inline_style( 'sponsor-manager-global', $css );
+		wp_add_inline_style( 'sponsor-manager-global', self::global_css() );
 	}
 }

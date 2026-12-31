@@ -1,10 +1,14 @@
 /**
- * Rotate overflow ads. Pause while hovered, focused, hidden, or reduced-motion.
+ * Report ad views and clicks, and rotate overflow ads.
+ * Rotation pauses while hovered, focused, hidden, or reduced-motion.
  */
 ( function () {
 	const INITIAL_DELAY_MS = 120000;
 	const INTERVAL_MS = 120000;
 	const SWAP_MS = 350;
+	const VIEW_MS = 1000;
+	const SWAP_EVENT = 'sponsor-manager:swap';
+	const TRACK_EVENT = 'sponsor-manager:track';
 
 	function weightedPick( ads, excludeIds ) {
 		const pool = ads.filter( ( ad ) => ! excludeIds.includes( ad.id ) );
@@ -65,6 +69,100 @@
 			window.matchMedia &&
 			window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches
 		);
+	}
+
+	/**
+	 * Report sponsor_view and sponsor_click as a browser event, plus the data layer
+	 * (Google Tag Manager) or gtag (Google Analytics), whichever the Tracking tab picks.
+	 * A view is half the ad on screen for one second, counted once per showing.
+	 *
+	 * @param {HTMLElement} container Sponsors block.
+	 */
+	function initTracking( container ) {
+		function track( event, slot ) {
+			const details = {
+				sponsor_placement: container.dataset.sponsorPlacement || '',
+				sponsor_ad: slot.dataset.adName || '',
+				sponsor_ad_id: slot.dataset.adId || '',
+			};
+			const destination = container.dataset.sponsorTracking;
+
+			if ( destination === 'gtm' ) {
+				window.dataLayer = window.dataLayer || [];
+				window.dataLayer.push( { event, ...details } );
+			} else if (
+				destination === 'ga' &&
+				typeof window.gtag === 'function'
+			) {
+				window.gtag( 'event', event, details );
+			}
+
+			slot.dispatchEvent(
+				new window.CustomEvent( TRACK_EVENT, {
+					bubbles: true,
+					detail: { event, ...details },
+				} )
+			);
+		}
+
+		function onClick( event ) {
+			// auxclick also fires for right-clicks; only a middle-click opens the ad.
+			if ( event.type === 'auxclick' && event.button !== 1 ) {
+				return;
+			}
+			const link = event.target.closest( '.sponsor-manager-grid__item' );
+			if ( link ) {
+				track(
+					'sponsor_click',
+					link.closest( '.sponsor-manager-grid__slot' )
+				);
+			}
+		}
+		container.addEventListener( 'click', onClick );
+		container.addEventListener( 'auxclick', onClick );
+
+		if ( ! window.IntersectionObserver ) {
+			return;
+		}
+
+		const timers = new Map();
+
+		function startTimer( slot ) {
+			window.clearTimeout( timers.get( slot ) );
+			timers.set(
+				slot,
+				window.setTimeout( () => {
+					if ( document.hidden ) {
+						startTimer( slot );
+						return;
+					}
+					observer.unobserve( slot );
+					track( 'sponsor_view', slot );
+				}, VIEW_MS )
+			);
+		}
+
+		const observer = new window.IntersectionObserver(
+			( entries ) => {
+				entries.forEach( ( { target, intersectionRatio } ) => {
+					if ( intersectionRatio >= 0.5 ) {
+						startTimer( target );
+					} else {
+						window.clearTimeout( timers.get( target ) );
+					}
+				} );
+			},
+			{ threshold: 0.5 }
+		);
+
+		getSlots( container ).forEach( ( slot ) => observer.observe( slot ) );
+
+		// A swapped-in ad is a new showing.
+		container.addEventListener( SWAP_EVENT, ( { target } ) => {
+			window.clearTimeout( timers.get( target ) );
+			observer.unobserve( target );
+			observer.observe( target );
+		} );
 	}
 
 	function initRotation( container ) {
@@ -157,6 +255,7 @@
 					}
 					const title = replacement.title || 'Sponsor';
 					slot.dataset.adId = String( replacement.id );
+					slot.dataset.adName = replacement.title || '';
 					slot.dataset.shownAt = String( now );
 					slot.innerHTML = renderAdMarkup(
 						{ ...replacement, title },
@@ -164,6 +263,9 @@
 						container.dataset.sponsorSizes
 					);
 					slot.classList.remove( 'is-swapping' );
+					slot.dispatchEvent(
+						new window.CustomEvent( SWAP_EVENT, { bubbles: true } )
+					);
 				} );
 			}, SWAP_MS );
 		}
@@ -243,6 +345,9 @@
 	}
 
 	document
-		.querySelectorAll( '.sponsor-manager-grid[data-sponsor-rotate="1"]' )
-		.forEach( initRotation );
+		.querySelectorAll( '.sponsor-manager-grid' )
+		.forEach( ( container ) => {
+			initTracking( container );
+			initRotation( container );
+		} );
 }() );

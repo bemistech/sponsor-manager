@@ -19,6 +19,7 @@ use SponsorManager\Admin\ListTable;
 use SponsorManager\Admin\RegenerateImages;
 use SponsorManager\Admin\Menu;
 use SponsorManager\Admin\StylesPage;
+use SponsorManager\Admin\TrackingPage;
 use SponsorManager\Ads\Placements;
 use SponsorManager\Ads\PlacementUsage;
 use SponsorManager\Ads\Status;
@@ -68,6 +69,7 @@ class Plugin {
 		RegenerateImages::register();
 		Dashboard::register();
 		StylesPage::register();
+		TrackingPage::register();
 		LicensePage::register();
 		BookingMetaBox::register();
 	}

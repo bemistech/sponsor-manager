@@ -11,6 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use SponsorManager\Admin\TrackingPage;
 use SponsorManager\Ads\Query;
 use SponsorManager\Styles\Repository;
 
@@ -163,6 +164,8 @@ class Renderer {
 				'style'                    => $style,
 				'role'                     => 'region',
 				'aria-label'               => __( 'Sponsors', 'sponsor-manager' ),
+				'data-sponsor-placement'   => $placement,
+				'data-sponsor-tracking'    => TrackingPage::destination(),
 				'data-sponsor-rotate'      => $can_rotate ? '1' : '0',
 				'data-sponsor-initial-ms'  => '120000',
 				'data-sponsor-interval-ms' => '120000',
@@ -180,7 +183,7 @@ class Renderer {
 		<div <?php echo $wrapper_attrs; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
 			<div class="sponsor-manager-grid__slots">
 				<?php foreach ( $visible as $ad ) : ?>
-					<div class="sponsor-manager-grid__slot" data-ad-id="<?php echo esc_attr( (string) $ad['id'] ); ?>">
+					<div class="sponsor-manager-grid__slot" data-ad-id="<?php echo esc_attr( (string) $ad['id'] ); ?>" data-ad-name="<?php echo esc_attr( $ad['title'] ); ?>">
 						<?php echo self::ad_markup( $ad ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 					</div>
 				<?php endforeach; ?>

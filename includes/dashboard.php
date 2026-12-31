@@ -295,6 +295,7 @@ function sponsor_manager_render_dashboard_notices() {
 		'ad-trashed'         => __( 'Ad moved to trash.', 'sponsor-manager' ),
 		'placement-saved'    => __( 'Placement saved.', 'sponsor-manager' ),
 		'placement-deleted'  => __( 'Placement deleted.', 'sponsor-manager' ),
+		'tracking-saved'     => __( 'Tracking saved.', 'sponsor-manager' ),
 	);
 	$errors = array(
 		'missing-title' => __( 'Please enter an ad name.', 'sponsor-manager' ),

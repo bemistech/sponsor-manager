@@ -84,10 +84,10 @@ class Dashboard {
 		}
 
 		$tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'overview'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		if ( ! in_array( $tab, array( 'overview', 'ads', 'placements', 'styles', 'license', 'how-to-use' ), true ) ) {
+		if ( ! in_array( $tab, array( 'overview', 'ads', 'placements', 'styles', 'tracking', 'license', 'how-to-use' ), true ) ) {
 			$tab = 'overview';
 		}
-		if ( 'license' === $tab && ! current_user_can( 'manage_options' ) ) {
+		if ( in_array( $tab, array( 'tracking', 'license' ), true ) && ! current_user_can( 'manage_options' ) ) {
 			$tab = 'overview';
 		}
 
@@ -100,7 +100,8 @@ class Dashboard {
 			'how-to-use' => __( 'How to Use', 'sponsor-manager' ),
 		);
 		if ( current_user_can( 'manage_options' ) ) {
-			$tabs['license'] = __( 'License', 'sponsor-manager' );
+			$tabs['tracking'] = __( 'Tracking', 'sponsor-manager' );
+			$tabs['license']  = __( 'License', 'sponsor-manager' );
 		}
 
 		echo '<div class="wrap">';
@@ -122,6 +123,8 @@ class Dashboard {
 			self::render_how_to_use();
 		} elseif ( 'styles' === $tab ) {
 			StylesPage::render();
+		} elseif ( 'tracking' === $tab ) {
+			TrackingPage::render();
 		} elseif ( 'license' === $tab ) {
 			LicensePage::render();
 		} elseif ( 'ads' === $tab ) {
