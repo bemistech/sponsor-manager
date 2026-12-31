@@ -3,7 +3,7 @@ Contributors: bemistech
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.6.2
+Stable tag: 1.7.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,6 +16,10 @@ Sponsor Manager stores sponsor ads as a custom post type, assigns them to placem
 Updates are delivered from updates.bemistech.com.
 
 == Changelog ==
+
+= 1.7.0 =
+* Tracks ad views and clicks by ad and placement. The new Tracking tab sends them to Google Tag Manager (default) or Google Analytics. A `sponsor-manager:track` browser event also fires, for connecting other analytics tools.
+* Sponsor ad styles load only on pages with a Sponsors block.
 
 = 1.6.2 =
 * New "Regenerate images" bulk action on the Sponsor Ads list rebuilds the selected ads' image sizes (including WebP copies where the site makes them) without WP-CLI. Existing files are kept.
